@@ -1,12 +1,16 @@
 // The trip itself lives in trip.enc, locked with the key at the end of the link: #KEY.page
 const HASH=()=>location.hash.match(/^#([\w-]{22})(?:\.(.*))?$/);
-let K='';
+let K='',CK=null;
 const page=()=>{const m=HASH();return m&&m[2]||'now'},H=p=>'#'+K+'.'+p;
 async function unlock(k){
   const b=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt());
-  const f=b(await(await fetch('trip.enc')).text()),key=await crypto.subtle.importKey('raw',b(k),'AES-GCM',false,['decrypt']);
-  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:f.slice(0,12)},key,f.slice(12))));
+  const f=b(await(await fetch('trip.enc')).text()),key=await crypto.subtle.importKey('raw',b(k),'AES-GCM',false,['encrypt','decrypt']);
+  const d=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:f.slice(0,12)},key,f.slice(12))));
+  CK=key;return d;
 }
+// Your own to-do text is locked with the same key before it leaves the phone.
+const lock=async o=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},CK,new TextEncoder().encode(JSON.stringify(o))));return btoa(String.fromCharCode(...iv,...c))};
+const open1=async s=>{const f=Uint8Array.from(atob(s),c=>c.charCodeAt());return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:f.slice(0,12)},CK,f.slice(12))))};
 async function boot(k){
   let d;try{d=await unlock(k)}catch(e){document.getElementById('lock').hidden=false;return false}
   K=k;try{localStorage.setItem('trip.key',k)}catch(e){}
@@ -16,19 +20,29 @@ async function boot(k){
 {let k='';const m=HASH();try{k=localStorage.getItem('trip.key')||''}catch(e){}
 boot(m?m[1]:k);
 document.getElementById('unlock').onclick=async()=>{const m=document.getElementById('key').value.match(/[\w-]{22}(?=\.|\s|$)/);if(!m||!await boot(m[0]))document.getElementById('key').value=''};}
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){ // when a new version is published, load it by itself
+  const had=!!navigator.serviceWorker.controller;let done=false;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)r.update().catch(()=>{})})).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
+}
 
-function start({DAYS,STOPS,TODO,CAMS,LOOP,FERRY_TO}){
+function start({DAYS,STOPS,TODO,CAMS,LOOP,FERRY_TO,DB,EVENTS=[]}){
 
 const $=i=>document.getElementById(i),E=encodeURIComponent;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
-const KEY='melb26.v1';
-let S={done:{},todo:{},shots:{}};
+const TEST=location.search==='?test',KEY='melb26.v1'+(TEST?'.test':'');
+// done/todo/shots hold the ticks. at = when each last changed. dirty = changes not yet in the database.
+let S={done:{},todo:{},shots:{},edits:{},at:{},dirty:{}};
 try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const G={done:'d',todo:'t',shots:'s'},GN={d:'done',t:'todo',s:'shots'};
+for(const g in G)for(const id in S[g]){const k=G[g]+':'+id;if(!S.at[k]){S.at[k]=1;S.dirty[k]=1}} // ticks from before syncing existed
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const put=(g,id,v)=>{if((S[g][id]||0)===v)return;const k=G[g]+':'+id;if(v)S[g][id]=v;else delete S[g][id];stamp(k)};
+const stamp=k=>{S.at[k]=Math.max(Date.now()+skew,(S.at[k]||0)+1);S.dirty[k]=1};
+let skew=0; // phone clock compared with the database clock
 
 // ---------- icons
-const P={now:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',trip:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',map:'<path d="M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7 9 4zM9 4v13M15 7v13"/>',film:'<rect x="3" y="7" width="12" height="11" rx="2"/><path d="m15 11 6-3v9l-6-3"/>',todo:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',check:'<path d="m5 13 4 4L19 7"/>',go:'<path d="M12 3 21 12 12 21 3 12z"/><path d="M9 14v-2.500h5.500M12.500 9.500l2 2-2 2"/>',car:'<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2M18 16v2"/>',see:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.500"/>',eat:'<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2.500 0-3-3-3-5s1-6 3-6z"/>',bed:'<path d="M3 19V6M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-8v5M6.500 11.500h.01"/>',ferry:'<path d="M3 15h18l-2.500 5h-13zM6 15v-5h9l3 5M9 10V6h3v4"/>',rest:'<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 4.500h-2M8 3v3M12 3v3"/>',home:'<path d="m3 11 9-7 9 7M6 9v11h12V9"/>',phone:'<path d="M6 3h4l1.500 5L9 9.500a12 12 0 0 0 5.500 5.500L16 12.500l5 1.500v4a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',link:'<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>',
+const P={now:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',trip:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',map:'<path d="M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7 9 4zM9 4v13M15 7v13"/>',film:'<rect x="3" y="7" width="12" height="11" rx="2"/><path d="m15 11 6-3v9l-6-3"/>',events:'<path d="M4 7h16v3.500a1.800 1.800 0 0 0 0 3.500V17.500H4V14a1.800 1.800 0 0 0 0-3.500zM14 7v10.500"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',plus:'<path d="M12 5v14M5 12h14"/>',todo:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',check:'<path d="m5 13 4 4L19 7"/>',go:'<path d="M12 3 21 12 12 21 3 12z"/><path d="M9 14v-2.500h5.500M12.500 9.500l2 2-2 2"/>',car:'<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2M18 16v2"/>',see:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.500"/>',eat:'<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2.500 0-3-3-3-5s1-6 3-6z"/>',bed:'<path d="M3 19V6M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-8v5M6.500 11.500h.01"/>',ferry:'<path d="M3 15h18l-2.500 5h-13zM6 15v-5h9l3 5M9 10V6h3v4"/>',rest:'<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 4.500h-2M8 3v3M12 3v3"/>',home:'<path d="m3 11 9-7 9 7M6 9v11h12V9"/>',phone:'<path d="M6 3h4l1.500 5L9 9.500a12 12 0 0 0 5.500 5.500L16 12.500l5 1.500v4a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',link:'<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>',
 sun:'<circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300 19 19M5 19l1.700-1.700M17.300 6.700 19 5"/>',cloud:'<path d="M7 18a4.500 4.500 0 0 1 0-9 6 6 0 0 1 11.500 1.500A3.800 3.800 0 0 1 18 18z"/>',rain:'<path d="M7 14a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.300A3.500 3.500 0 0 1 17 14zM8 17l-1 3M12.500 17l-1 3M17 17l-1 3"/>',storm:'<path d="M7 14a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.300A3.500 3.500 0 0 1 17 14M13 11l-3 5h4l-3 5"/>'};
 const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 
@@ -85,19 +99,54 @@ async function loadWx(){
   }catch(e){}
 }
 
+// ---------- weather along the road: now, and when you should get there
+let RW={};try{RW=JSON.parse(localStorage.getItem(KEY+'.rw'))||{}}catch(e){}
+const mins=t=>{const [h,m]=t.split(':');return +h*60+ +m},clock=m=>Math.floor(m/60)%24+':'+String(Math.round(m)%60).padStart(2,'0');
+const short=s=>s.n.replace(/^(Dinner|Lunch|Brunch|Breakfast|Check in|New Year's Eve)[:,] /,'').replace(/ at sunset$/,'').replace(/^Ferry.*/,'Queenscliff ferry');
+function road(s){
+  const i=STOPS.indexOf(s),p=STOPS[i-1],to=[short(s),...s.c],pts=s.dr>=20?[p?[p.k==='ferry'?'Sorrento':p.d===s.d?short(p):DAYS[s.d-1].from,...(p.k==='ferry'?[-38.34,144.74]:p.c)]:['Sydney',-33.868,151.209],...(s.via||[]),to]:[to];
+  let a=mins(s.t),d=s.lv?mins(s.lv):a-(s.dr||0);const t=today(),n=new Date(),nm=n.getHours()*60+n.getMinutes();
+  if(t&&t.n===s.d&&nm>d){a=nm+Math.max(0,a-d);d=nm}
+  a=Math.max(a,d);return pts.map((x,k)=>({n:x[0],la:x[1],lo:x[2],m:Math.min(1439,pts.length>1?d+(a-d)*k/(pts.length-1):a)}));
+}
+let rwBusy='';
+async function loadRoad(){
+  const s=cur();if(!s||!navigator.onLine||rwBusy===s.id)return;const o=RW[s.id];if(o&&Date.now()-o.at<6e5)return drawRoad();
+  rwBusy=s.id;const p=road(s),dt=DAYS[s.d-1].date;
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.map(x=>x.la)}&longitude=${p.map(x=>x.lo)}&current=temperature_2m,weather_code,wind_gusts_10m&hourly=temperature_2m,weather_code,precipitation_probability,wind_gusts_10m&timezone=Australia%2FSydney&start_date=${dt}&end_date=${dt}`);
+    if(!r.ok)throw 0;let j=await r.json();if(!Array.isArray(j))j=[j];
+    RW={[s.id]:{at:Date.now(),p:j.map(x=>({now:x.current&&[x.current.temperature_2m,x.current.weather_code],t:x.hourly.temperature_2m,c:x.hourly.weather_code,r:x.hourly.precipitation_probability,g:x.hourly.wind_gusts_10m}))}};
+    try{localStorage.setItem(KEY+'.rw',JSON.stringify(RW))}catch(e){}
+  }catch(e){}
+  rwBusy='';drawRoad();
+}
+function drawRoad(){
+  const s=cur(),o=s&&RW[s.id];$('rwT').parentNode.hidden=!s;if(!s)return;const p=road(s);$('rwT').textContent=p.length>1?'Weather on the way':'Weather there';
+  if(!o||o.p.length!==p.length){$('rwW').innerHTML='';$('rw').innerHTML='';$('rwU').textContent=navigator.onLine?'Loading the weather.':'The weather needs signal.';return}
+  const bad=[];$('rw').innerHTML=p.map((x,i)=>{const w=o.p[i],h=Math.min(23,Math.floor(x.m/60)),c=w.c[h],rn=w.r[h],g=w.g[h],t=w.t[h];
+    const y=c>=95?'storms':rn>=60?'rain':g>=60?'strong wind':t>=36?'extreme heat':c===45||c===48?'fog':'';if(y)bad.push(`${y} near ${x.n} around ${clock(x.m)}`);
+    return `<li class="${y?'bad':''}"><i>${I(wIcon(c))}</i><b>${Math.round(t)}°</b><strong>${esc(x.n)}</strong><span>${clock(x.m)}, ${rn}% rain</span><span>Gusts ${Math.round(g)} km/h</span>${w.now?`<span>Now ${Math.round(w.now[0])}°</span>`:''}</li>`}).join('');
+  $('rwW').innerHTML=bad.length?`<p class="warn">Watch for ${esc(bad.slice(0,2).join(', and '))}.</p>`:'';
+  $('rwU').textContent=`Forecast for when you pass through. Updated ${new Date(o.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}, refreshes every 10 minutes.`;
+}
+setInterval(()=>{if(!document.hidden){loadWx();loadRoad()}},60000);
+
 // ---------- pages
 function drawNow(){
   const s=cur(),d=DAYS[(s?s.d:DAYS.length)-1],w=wx(d.n),all=STOPS.length,left=STOPS.filter(x=>!S.done[x.id]).length;
   $('hero').innerHTML=scene(d.n)+`<div class="wrap t"><div><div class="d">Day ${d.n}, ${dayDate(d)}</div><h1>${s?esc(title(d)):'You made it home'}</h1></div>${w?`<div class="wx">${I(wIcon(w.c))}<b>${Math.round(w.hi)}°</b><small>${esc(d.wx[0])}</small></div>`:''}</div>`;
   $('hero').style.background=ART[d.n].slice(0,7);
   const pos=((all-left)/all)*100;
-  $('road').innerHTML=`<div class="ln"></div>`+DAYS.map(x=>{const f=STOPS.findIndex(q=>q.d===x.n)/all*100,ok=byDay(x.n).every(q=>S.done[q.id]);return `<button data-goday="${x.n}" aria-label="Day ${x.n}" class="${ok?'ok':x.n===d.n?'on':''}" style="left:calc(28px + (100% - 56px)*${f/100})"><i>${x.n}</i></button>`}).join('')+`<svg class="car" viewBox="0 0 42 24" style="left:calc(28px + (100% - 56px)*${pos/100})" aria-hidden="true"><path d="M2 18v-6l7-2 5-7h14l6 7 6 2v6z" fill="#c93c20"/><path d="M15 5h6v5h-9zM23 5h4l4 5h-8z" fill="#d8f0f5"/><circle cx="11" cy="18.500" r="4.500" fill="#10242b"/><circle cx="32" cy="18.500" r="4.500" fill="#10242b"/><circle cx="11" cy="18.500" r="1.700" fill="#fff"/><circle cx="32" cy="18.500" r="1.700" fill="#fff"/></svg>`;
+  const from=drawNow.p===undefined?pos:drawNow.p;drawNow.p=pos;
+  $('road').innerHTML=`<div class="ln"></div>`+DAYS.map(x=>{const f=STOPS.findIndex(q=>q.d===x.n)/all*100,ok=byDay(x.n).every(q=>S.done[q.id]);return `<button data-goday="${x.n}" aria-label="Day ${x.n}" class="${ok?'ok':x.n===d.n?'on':''}" style="left:calc(28px + (100% - 56px)*${f/100})"><i>${x.n}</i></button>`}).join('')+`<svg class="car" viewBox="0 0 42 24" style="left:calc(28px + (100% - 56px)*${from/100})" aria-hidden="true"><path d="M2 18v-6l7-2 5-7h14l6 7 6 2v6z" fill="#c93c20"/><path d="M15 5h6v5h-9zM23 5h4l4 5h-8z" fill="#d8f0f5"/><circle cx="11" cy="18.500" r="4.500" fill="#10242b"/><circle cx="32" cy="18.500" r="4.500" fill="#10242b"/><circle cx="11" cy="18.500" r="1.700" fill="#fff"/><circle cx="32" cy="18.500" r="1.700" fill="#fff"/></svg>`;
+  if(from!==pos)requestAnimationFrame(()=>requestAnimationFrame(()=>{const c=document.querySelector('.car');if(c)c.style.left=`calc(28px + (100% - 56px)*${pos/100})`}));
   // banner
   const td=today();let b='';
   if(s&&td&&td.n>s.d)b=`<div class="ban"><span>Today is Day ${td.n}. You are still on Day ${s.d}.</span><button class="btn" data-jump="${td.n}">Go to Day ${td.n}</button></div>`;
-  else{const g=TODO[0][1].filter(t=>!S.todo[t[0]]).length;if(s&&s.id==='1a'&&g)b=`<div class="ban"><span>${g} job${g>1?'s':''} left before you go</span><a class="btn" style="text-decoration:none" href="${H('todo')}">See them</a></div>`}
+  else{const g=jobs().filter(t=>t.g===0&&!S.todo[t.id]).length;if(s&&s.id==='1a'&&g)b=`<div class="ban"><span>${g} job${g>1?'s':''} left before you go</span><a class="btn" style="text-decoration:none" href="${H('todo')}">See them</a></div>`}
   $('ban').innerHTML=b;
-  if(!s){$('next').innerHTML=`<div class="next"><h2>That's the whole loop done</h2><p class="n">Now go make the film.</p><div class="ex"><button data-undo>Undo last tick</button></div></div>`;$('mapT').textContent='The whole loop';putMap($('nowMap'),loopSrc(),'Whole trip',dirL(LOOP[0]));$('after').innerHTML='';return}
+  if(!s){$('next').innerHTML=`<div class="next"><h2>That's the whole loop done</h2><p class="n">Now go make the film.</p><div class="ex"><button data-undo>Undo last tick</button></div></div>`;$('mapT').textContent='The whole loop';putMap($('nowMap'),loopSrc(),'Whole trip',dirL(LOOP[0]));$('after').innerHTML='';drawRoad();return}
   $('next').innerHTML=`<div class="next"><div class="k"><span class="row">${I(s.k)}Next stop</span><span>${s.op?'Optional':'Stop '+(STOPS.indexOf(s)+1)+' of '+all}</span></div><h2>${esc(s.n)}</h2>
   <div class="facts">${s.lv?`<span>Leave ${s.lv}</span>`:''}<span>Arrive ${s.t}</span>${s.dr?`<span>${I('car')}${hm(s.dr)}</span>`:''}</div>
   ${s.w&&s.w!=='You'?`<p class="n"><b>Driving:</b> ${esc(s.w)}</p>`:''}${s.o?`<p class="n">${esc(s.o)}</p>`:''}
@@ -106,7 +155,7 @@ function drawNow(){
   <div class="ex">${s.p?tel(s.p):s.l?`<a href="${s.l[1]}" target="_blank" rel="noopener">${esc(s.l[0])}</a>`:'<span></span>'}<button data-skip="${s.id}">Skip this one</button></div></div>`;
   $('mapT').textContent=s.dr?'The drive there':'Where it is';
   if(page()==='now')putMap($('nowMap'),s.dr?embed(prevQ(s),[s.q]):place(s.q),'Map to '+s.n,dirL(s.q));
-  const i=STOPS.indexOf(s);$('after').innerHTML=STOPS.slice(i+1).filter(x=>!S.done[x.id]).slice(0,4).map(x=>row(x,x.d!==s.d)).join('');
+  drawRoad();loadRoad();const i=STOPS.indexOf(s);$('after').innerHTML=STOPS.slice(i+1).filter(x=>!S.done[x.id]).slice(0,4).map(x=>row(x,x.d!==s.d)).join('');
 }
 const row=(s,showDay)=>{const v=S.done[s.id],c=cur();return `<li class="stop${v?' x':''}${c&&c.id===s.id?' cur':''}"><button class="tick" role="checkbox" aria-checked="${!!v}" aria-label="${esc(s.n)}" data-tog="${s.id}"><i>${I('check')}</i></button><div><div class="tm">${showDay?`Day ${s.d}, `:''}<b>${s.t}</b>${s.dr?`, ${hm(s.dr)} drive`:''}${s.op?', optional':''}${v===2?', skipped':''}</div><h3>${esc(s.n)}</h3>${s.o&&!v?`<p>${esc(s.o)}</p>`:''}${s.w&&s.w!=='You'&&!v?`<p>${esc(s.w)}</p>`:''}</div><a class="go" href="${dirL(s.q)}" target="_blank" rel="noopener" aria-label="Directions to ${esc(s.n)}">${I('go')}</a></li>`};
 let open=null;
@@ -142,53 +191,105 @@ function drawFilm(){
   $('shotDays').innerHTML=DAYS.map(d=>`<button data-sd="${d.n}" aria-pressed="${d.n===shotDay}">Day ${d.n}</button>`).join('');
   $('shots').innerHTML=byDay(shotDay).filter(s=>s.s).map(s=>tick('shots',s.id,s.n,`<p>${esc(s.s)}</p>`)).join('');
 }
-const tick=(g,id,h,x)=>`<li class="${S[g][id]?'x':''}"><button class="tick sq" role="checkbox" aria-checked="${!!S[g][id]}" aria-label="${esc(h)}" data-g="${g}" data-t="${id}"><i>${I('check')}</i></button><div class="tx"><h3>${esc(h)}</h3>${x||''}</div></li>`;
+const tick=(g,id,h,x,ed)=>`<li class="${S[g][id]?'x':''}${ed?'':' ns'}"><button class="tick sq" role="checkbox" aria-checked="${!!S[g][id]}" aria-label="${esc(h)}" data-g="${g}" data-t="${id}"><i>${I('check')}</i></button><div class="tx"><h3>${esc(h)}</h3>${x||''}</div>${ed?`<button class="ed" data-edit="${id}" aria-label="Edit ${esc(h)}">${I('edit')}</button>`:''}</li>`;
+const GROUPS=[...TODO.map(g=>g[0]),'Our list'];
+// The built-in list with your own edits laid on top.
+const jobs=()=>{const l=[];TODO.forEach((g,gi)=>g[1].forEach(t=>l.push({id:t[0],g:gi,h:t[1],p:t[2]||'',tel:t[3],link:t[4]})));
+  for(const id in S.edits){const e=S.edits[id],o=l.find(x=>x.id===id);if(o)Object.assign(o,e);else l.push({id,...e})}return l.filter(x=>!x.x&&x.h)};
 function drawTodo(){
-  const a=TODO.flatMap(g=>g[1]),l=a.filter(t=>!S.todo[t[0]]).length;$('todoSub').textContent=l?`${l} of ${a.length} left`:'All done';
-  $('todos').innerHTML=TODO.map(g=>`<section class="b"><h2>${g[0]}</h2><ul class="todo">${g[1].map(t=>tick('todo',t[0],t[1],(t[2]?`<p>${esc(t[2])}</p>`:'')+(t[3]||t[4]?`<div class="lk">${t[3]?tel(t[3]):''}${t[4]?`<a href="${t[4][1]}" target="_blank" rel="noopener">${I('link')}${t[4][0]}</a>`:''}</div>`:''))).join('')}</ul></section>`).join('');
+  const a=jobs(),l=a.filter(t=>!S.todo[t.id]).length;$('todoSub').textContent=a.length?l?`${l} of ${a.length} left`:'All done':'Nothing on the list';
+  $('todos').innerHTML=GROUPS.map((n,gi)=>`<section class="b"><h2>${esc(n)}</h2><ul class="todo">${a.filter(t=>t.g===gi).map(t=>tick('todo',t.id,t.h,(t.p?`<p>${esc(t.p)}</p>`:'')+(t.tel||t.link?`<div class="lk">${t.tel?tel(t.tel):''}${t.link?`<a href="${t.link[1]}" target="_blank" rel="noopener">${I('link')}${t.link[0]}</a>`:''}</div>`:''),1)).join('')}</ul><button class="add" data-add="${gi}">${I('plus')}Add to ${esc(n)}</button></section>`).join('');
 }
-function draw(){drawNow();drawTrip();drawMap();drawFilm();drawTodo()}
+let editing=null;
+function form(id,gi){
+  const o=id&&jobs().find(x=>x.id===id);editing=id||null;
+  $('dT').textContent=o?'Edit this job':'Add a job';$('fH').value=o?o.h:'';$('fP').value=o?o.p:'';
+  $('fG').innerHTML=GROUPS.map((n,i)=>`<option value="${i}">${esc(n)}</option>`).join('');$('fG').value=o?o.g:gi;$('fX').hidden=!o;
+  $('dlg').showModal();if(!o)$('fH').focus();
+}
+const newId=()=>{let i;do i='u'+Math.random().toString(36).slice(2,7).padEnd(5,'0');while(S.edits[i]);return i};
+const setEdit=(id,e)=>{S.edits[id]=e;stamp('e:'+id);save();sync();drawTodo();drawNow()};
+$('form').addEventListener('submit',e=>{e.preventDefault();const h=$('fH').value.trim();if(!h)return $('fH').focus();setEdit(editing||newId(),{g:+$('fG').value,h,p:$('fP').value.trim()});$('dlg').close()});
+$('fC').onclick=()=>$('dlg').close();
+$('fX').onclick=()=>{const id=editing,b=S.edits[id];$('dlg').close();setEdit(id,{x:1});undoFn=()=>{const o=TODO.flatMap((g,gi)=>g[1].map(t=>[t[0],{g:gi,h:t[1],p:t[2]||''}])).find(x=>x[0]===id);setEdit(id,b||o[1])};toast('Job deleted',1)};
+function drawEvents(){
+  const c=cur(),n=c?c.d:1,td=[...DAYS.filter(d=>d.n>=n),...DAYS.filter(d=>d.n<n)];
+  $('evs').innerHTML=td.map(d=>{const l=EVENTS.filter(e=>e.d===d.n);return `<section class="b"><div class="dh"><h2>Day ${d.n}, ${esc(d.wx[0])}</h2><span class="soft sm">${dayDate(d)}</span></div>${l.length?l.map(e=>`<article class="ev">${e.best?'<span class="tag">Good fit</span>':''}${e.free?'<span class="tag f">Free</span>':''}<h3>${esc(e.n)}</h3><p class="when">${esc(e.t)}</p><p>${esc(e.at)}</p><p class="soft">${esc(e.near)}</p><div class="lk"><a href="${dirL(e.q)}" target="_blank" rel="noopener">${I('go')}Directions</a><a href="${e.l}" target="_blank" rel="noopener">${I('link')}Details</a><button data-evadd="${EVENTS.indexOf(e)}">${I('plus')}Add to list</button></div></article>`).join(''):'<p class="soft" style="padding:12px 0 0">Nothing solid found for this day.</p>'}<div class="ev" style="border:0;padding:0"><div class="lk"><a href="https://www.google.com/search?q=${E('events near '+d.wx[0]+' '+dayDate(d,{day:'numeric',month:'long',year:'numeric'}))}" target="_blank" rel="noopener">${I('link')}Search Google for more</a></div></div></section>`}).join('');
+}
+function draw(){const k=['chips','shotDays','cams'].map(i=>[i,$(i).scrollLeft]);drawNow();drawTrip();drawMap();drawEvents();drawFilm();drawTodo();k.forEach(([i,x])=>$(i).scrollLeft=x)}
 
 // ---------- navigation
-const PAGES=[['now','Now'],['trip','Trip'],['map','Map'],['film','Film'],['todo','To do']];
+const PAGES=[['now','Now'],['trip','Trip'],['map','Map'],['events','Events'],['film','Film'],['todo','To do']];
 function route(){
   const h=PAGES.some(p=>p[0]===page())?page():'now';
   for(const [p] of PAGES)$(p).hidden=p!==h;
   $('nav').innerHTML=PAGES.map(p=>`<a href="${H(p[0])}"${p[0]===h?' aria-current="page"':''}>${I(p[0])}${p[1]}</a>`).join('');
   if(h==='now')drawNow();if(h==='map')drawMap();scrollTo(0,0);
 }
-let last=null,tt;
-function toast(m,undo){$('toast').innerHTML=`<span>${esc(m)}</span>${undo?'<button data-undo>Undo</button>':''}`;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,5000)}
-const snap=()=>{last=JSON.stringify(S.done)};
+let last=null,tt,undoFn=null;
+const act=l=>{undoFn=null;last=l.map(([id])=>[id,S.done[id]||0]);l.forEach(([id,v])=>put('done',id,v));save();sync()};
+function toast(m,undo){$('toast').innerHTML=`<span>${esc(m)}</span>${undo?'<button data-undo>Undo</button>':''}`;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?9000:4000)}
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const D=b.dataset;
-  if(D.done||D.skip){const id=D.done||D.skip;snap();S.done[id]=D.done?1:2;save();draw();const c=cur();toast(c?'Next: '+c.n:'Trip complete',1);scrollTo({top:0,behavior:'smooth'})}
-  else if(D.tog){snap();S.done[D.tog]?delete S.done[D.tog]:S.done[D.tog]=1;save();draw()}
-  else if('undo' in D){if(last===null){const k=STOPS.filter(s=>S.done[s.id]).pop();if(k)delete S.done[k.id]}else S.done=JSON.parse(last);last=null;save();draw();$('toast').hidden=true}
-  else if(D.jump){snap();STOPS.forEach(s=>{if(s.d<+D.jump&&!S.done[s.id])S.done[s.id]=2});save();draw();toast('Earlier stops marked as skipped',1)}
+  if(D.done||D.skip){const id=D.done||D.skip;act([[id,D.done?1:2]]);draw();const c=cur();toast(c?'Next: '+c.n:'Trip complete',1);scrollTo({top:0,behavior:'smooth'})}
+  else if(D.tog){act([[D.tog,S.done[D.tog]?0:1]]);draw()}
+  else if('undo' in D&&undoFn){undoFn();undoFn=null;$('toast').hidden=true}
+  else if('undo' in D){if(!last){const k=STOPS.filter(s=>S.done[s.id]).pop();last=k?[[k.id,0]]:[]}last.forEach(([id,v])=>put('done',id,v));last=null;save();sync();draw();$('toast').hidden=true}
+  else if(D.jump){act(STOPS.filter(s=>s.d<+D.jump&&!S.done[s.id]).map(s=>[s.id,2]));draw();toast('Earlier stops marked as skipped',1)}
   else if(D.goday){open=new Set([+D.goday]);drawTrip();location.hash=H('trip');setTimeout(()=>$('day-'+D.goday).scrollIntoView(),60)}
   else if(D.map!==undefined){mapDay=+D.map;const x=$('chips').scrollLeft;drawMap();$('chips').scrollLeft=x}
+  else if(D.edit)form(D.edit)
+  else if(D.add!==undefined)form(null,+D.add)
+  else if(D.evadd!==undefined){const v=EVENTS[+D.evadd];if(jobs().some(x=>x.h===v.n))toast('Already on your list');else{setEdit(newId(),{g:GROUPS.length-1,h:v.n,p:`Day ${v.d}. ${v.t}. ${v.at}`});toast('Added to Our list in To do')}}
   else if(D.cam){cam=D.cam;drawFilm()}
   else if(D.sd){shotDay=+D.sd;const x=$('shotDays').scrollLeft;drawFilm();$('shotDays').scrollLeft=x}
-  else if(D.t){S[D.g][D.t]?delete S[D.g][D.t]:S[D.g][D.t]=1;save();drawTodo();drawFilm();drawNow()}
+  else if(D.t){put(D.g,D.t,S[D.g][D.t]?0:1);save();sync();drawTodo();drawFilm();drawNow()}
   else if(b.id==='share')share();
 });
 $('days').addEventListener('toggle',e=>{const n=+e.target.dataset.d;e.target.open?open.add(n):open.delete(n)},true);
 async function share(){
-  const u=location.origin+location.pathname+H('ticks=')+Object.entries(S.done).map(([k,v])=>k+v).join('.')+'~'+Object.keys(S.todo).join('.');
-  try{if(navigator.share){await navigator.share({title:'My road trip ticks',url:u});return}}catch(e){if(e.name==='AbortError')return}
-  try{await navigator.clipboard.writeText(u);toast('Link copied. Send it to the other phone.')}catch(e){prompt('Copy this link',u)}
+  const u=location.origin+location.pathname+'#'+K;
+  try{if(navigator.share){await navigator.share({title:'Our road trip',url:u});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(u);toast('Trip link copied')}catch(e){prompt('Copy this link',u)}
+}
+// ---------- sync: send this phone's changes, take everything newer, every few seconds while the page is open
+let tripId=null,busy=false,again=false,timer=0,fails=0,okAt=0;
+function status(){
+  const n=Object.keys(S.dirty).length,el=$('sync');if(!el)return;
+  el.textContent=!DB?'Sync is not set up on this page.':!navigator.onLine?(n?`No signal. ${n} change${n>1?'s':''} will send when you are back online.`:'No signal. Syncing starts again when you are back online.'):fails>1?'Can\'t reach the database right now. Your ticks are safe on this phone and will send later.':okAt?'In sync':'Connecting';
+}
+async function sync(){
+  if(!DB)return status();
+  if(busy){again=true;return}
+  clearTimeout(timer);if(!navigator.onLine||document.hidden&&!Object.keys(S.dirty).length)return status();
+  busy=true;const c=new AbortController(),kill=setTimeout(()=>c.abort(),12000);
+  try{
+    if(!tripId)tripId=[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(K+(TEST?':test':':trip'))))].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const sent=await Promise.all(Object.keys(S.dirty).slice(0,250).map(async k=>k[0]==='e'?{i:k,v:1,at:S.at[k],b:await lock(S.edits[k.slice(2)]||{x:1})}:{i:k,v:S[GN[k[0]]][k.slice(2)]||0,at:S.at[k]})),t0=Date.now();
+    const r=await fetch(DB.url+'/rest/v1/rpc/sync_ticks',{method:'POST',signal:c.signal,cache:'no-store',headers:{apikey:DB.key,'Content-Type':'application/json'},body:JSON.stringify({p_trip:tripId,p_items:sent})});
+    if(!r.ok)throw new Error(r.status);const j=await r.json();
+    skew=Math.round(j.now-(t0+Date.now())/2);if(Math.abs(skew)<2000)skew=0;
+    for(const x of sent)if(S.at[x.i]===x.at)delete S.dirty[x.i];
+    let ch=0,nd=[];
+    for(const x of j.ticks){if(x.i[0]==='e'){if(S.dirty[x.i]||S.at[x.i]===x.at&&S.edits[x.i.slice(2)])continue;try{const o=await open1(x.b);if(S.dirty[x.i])continue;S.edits[x.i.slice(2)]=o;S.at[x.i]=x.at;ch++}catch(e){}continue}
+      const g=GN[x.i[0]],id=x.i.slice(2);if(!g||S.dirty[x.i])continue;
+      if((S[g][id]||0)!==x.v){ch++;if(g==='done'&&x.v===1)nd.push(id);if(x.v)S[g][id]=x.v;else delete S[g][id]}S.at[x.i]=x.at}
+    fails=0;okAt=Date.now();save();
+    if(ch){draw();const s=nd.length===1&&STOPS.find(q=>q.id===nd[0]);toast(s?`${s.n} ticked on the other phone`:'Updated from the other phone')}
+  }catch(e){fails++}
+  clearTimeout(kill);busy=false;status();
+  if(again){again=false;sync()}else timer=setTimeout(sync,Math.min(6000*2**Math.max(0,fails-1),60000));
 }
 function take(){
   const m=page().match(/^ticks=([^~]*)~?(.*)$/);if(!m)return;
-  snap();for(const x of m[1].split('.')){const id=x.slice(0,2),v=+x[2];if(STOPS.some(s=>s.id===id)&&(v===1||v===2)&&S.done[id]!==1)S.done[id]=v}
-  const ids=TODO.flatMap(g=>g[1]).map(t=>t[0]);for(const x of m[2].split('.'))if(ids.includes(x))S.todo[x]=1;
-  save();history.replaceState(null,'',location.pathname+H('now'));toast('Ticks from the other phone added',1);
+  const add=[];for(const x of m[1].split('.')){const id=x.slice(0,2),v=+x[2];if(STOPS.some(s=>s.id===id)&&(v===1||v===2)&&S.done[id]!==1)add.push([id,v])}act(add);
+  const ids=TODO.flatMap(g=>g[1]).map(t=>t[0]);for(const x of m[2].split('.'))if(ids.includes(x))put('todo',x,1);
+  save();sync();history.replaceState(null,'',location.pathname+H('now'));toast('Ticks from the other phone added',1);
 }
-addEventListener('hashchange',()=>{if(page().startsWith('ticks=')){take();draw()}route()});
-for(const v of ['online','offline'])addEventListener(v,()=>{for(const m of ['nowMap','bigMap'])$(m).dataset.src='';loadWx();route()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadWx();drawNow()}});
-take();draw();route();loadWx();
+addEventListener('hashchange',()=>{if(!HASH()&&location.hash!==''){return}if(page().startsWith('ticks=')){take();draw()}route()});
+for(const v of ['online','offline'])addEventListener(v,()=>{for(const m of ['nowMap','bigMap'])$(m).dataset.src='';loadWx();route();fails=0;sync();status()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){loadWx();loadRoad();drawNow();fails=0;sync()}});
+take();draw();route();loadWx();sync();
 
 
 }
