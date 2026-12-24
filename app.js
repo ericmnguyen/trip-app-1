@@ -14,7 +14,7 @@ const open1=async s=>{const f=Uint8Array.from(atob(s),c=>c.charCodeAt());return 
 async function boot(k){
   let d;try{d=await unlock(k)}catch(e){document.getElementById('lock').hidden=false;return false}
   K=k;try{localStorage.setItem('trip.key',k)}catch(e){}
-  const m=HASH();if(!m||m[1]!==k||!m[2])history.replaceState(null,'',location.pathname+H(m&&m[2]||'now'));
+  const m=HASH();if(!m||m[1]!==k||!m[2])history.replaceState(null,'',location.pathname+location.search+H(m&&m[2]||'now'));
   document.getElementById('lock').hidden=true;start(d);return true;
 }
 {let k='';const m=HASH();try{k=localStorage.getItem('trip.key')||''}catch(e){}
@@ -284,7 +284,7 @@ function take(){
   const m=page().match(/^ticks=([^~]*)~?(.*)$/);if(!m)return;
   const add=[];for(const x of m[1].split('.')){const id=x.slice(0,2),v=+x[2];if(STOPS.some(s=>s.id===id)&&(v===1||v===2)&&S.done[id]!==1)add.push([id,v])}act(add);
   const ids=TODO.flatMap(g=>g[1]).map(t=>t[0]);for(const x of m[2].split('.'))if(ids.includes(x))put('todo',x,1);
-  save();sync();history.replaceState(null,'',location.pathname+H('now'));toast('Ticks from the other phone added',1);
+  save();sync();history.replaceState(null,'',location.pathname+location.search+H('now'));toast('Ticks from the other phone added',1);
 }
 addEventListener('hashchange',()=>{if(!HASH()&&location.hash!==''){return}if(page().startsWith('ticks=')){take();draw()}route()});
 for(const v of ['online','offline'])addEventListener(v,()=>{for(const m of ['nowMap','bigMap'])$(m).dataset.src='';loadWx();route();fails=0;sync();status()});
