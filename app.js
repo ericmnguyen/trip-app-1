@@ -26,7 +26,7 @@ if('serviceWorker' in navigator){ // when a new version is published, load it by
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
 }
 
-function start({DAYS,STOPS,TODO,CAMS,LOOP,FERRY_TO,DB,EVENTS=[]}){
+function start({DAYS,STOPS,TODO,CAMS,LOOP,FERRY_TO,DB,EVENTS=[],CHECKED=''}){
 
 const $=i=>document.getElementById(i),E=encodeURIComponent;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -213,6 +213,7 @@ $('form').addEventListener('submit',e=>{e.preventDefault();const h=$('fH').value
 $('fC').onclick=()=>$('dlg').close();
 $('fX').onclick=()=>{const id=editing,b=S.edits[id];$('dlg').close();setEdit(id,{x:1});undoFn=()=>{const o=TODO.flatMap((g,gi)=>g[1].map(t=>[t[0],{g:gi,h:t[1],p:t[2]||''}])).find(x=>x[0]===id);setEdit(id,b||o[1])};toast('Job deleted',1)};
 function drawEvents(){
+  $('evC').textContent=CHECKED?`Things on while you are in town. Last checked ${CHECKED}. Confirm before you go.`:'';
   const c=cur(),n=c?c.d:1,td=[...DAYS.filter(d=>d.n>=n),...DAYS.filter(d=>d.n<n)];
   $('evs').innerHTML=td.map(d=>{const l=EVENTS.filter(e=>e.d===d.n);return `<section class="b"><div class="dh"><h2>Day ${d.n}, ${esc(d.wx[0])}</h2><span class="soft sm">${dayDate(d)}</span></div>${l.length?l.map(e=>`<article class="ev">${e.best?'<span class="tag">Good fit</span>':''}${e.free?'<span class="tag f">Free</span>':''}<h3>${esc(e.n)}</h3><p class="when">${esc(e.t)}</p><p>${esc(e.at)}</p><p class="soft">${esc(e.near)}</p><div class="lk"><a href="${dirL(e.q)}" target="_blank" rel="noopener">${I('go')}Directions</a><a href="${e.l}" target="_blank" rel="noopener">${I('link')}Details</a><button data-evadd="${EVENTS.indexOf(e)}">${I('plus')}Add to list</button></div></article>`).join(''):'<p class="soft" style="padding:12px 0 0">Nothing solid found for this day.</p>'}<div class="ev" style="border:0;padding:0"><div class="lk"><a href="https://www.google.com/search?q=${E('events near '+d.wx[0]+' '+dayDate(d,{day:'numeric',month:'long',year:'numeric'}))}" target="_blank" rel="noopener">${I('link')}Search Google for more</a></div></div></section>`}).join('');
 }
