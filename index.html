@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Road trip</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0a5f78">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Road trip">
+<link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1a20);--ink:light-dark(#10242b,#eef5f5);--soft:light-dark(#51666d,#a5b9be);--line:light-dark(#d5dfe1,#25404a);--panel:light-dark(#eef4f3,#132b34);--sea:light-dark(#0a5f78,#5fc3da);--sun:#ffc61a;--road:#23363d;--coral:light-dark(#c93c20,#ff8a6e);--nav:calc(62px + env(safe-area-inset-bottom))}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:12px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Overpass,"Helvetica Neue",Arial,sans-serif;padding-bottom:var(--nav);overflow-x:clip}
+h1,h2,h3,p{margin:0}h1{font-weight:900;font-size:32px;line-height:1.05;letter-spacing:-.01em}h2{font-weight:900;font-size:23px;line-height:1.15}h3{font-weight:700;font-size:17px;line-height:1.3}
+a{color:var(--sea)}button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.wrap{max-width:1040px;margin:auto;padding:0 16px}.soft{color:var(--soft)}.sm{font-size:14px}.row{display:flex;align-items:center;gap:8px}
+.page[hidden],[hidden]{display:none!important}section.b{padding:26px 0 0}section.b>h2{margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 10px;white-space:nowrap;border-radius:12px;font-weight:700;text-decoration:none;background:var(--panel);color:var(--ink)}
+.btn.dark{background:#10242b;color:#fff}.btn.white{background:#fff;color:#10242b}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* hero */
+.hero{position:relative;height:270px;overflow:hidden;background:#bfe3ea}.hero>svg{position:absolute;inset:0;width:100%;height:100%}
+.hero .t{position:relative;color:#10242b;padding-top:calc(16px + env(safe-area-inset-top));display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.hero h1{margin-top:2px;max-width:11em}.hero .d{font-weight:700}
+.wx{background:#fff;color:#10242b;border-radius:14px;padding:8px 12px;text-align:center;flex:none;font-weight:700;line-height:1.2}.wx b{font-size:24px;font-weight:900;display:block}.wx svg.i{width:30px;height:30px}.wx small{font-size:13px;font-weight:600;display:block}
+/* road */
+.road{background:var(--road);height:46px;position:relative}.road .in{position:relative;height:100%;max-width:1040px;margin:auto}
+.road .ln{position:absolute;left:28px;right:28px;top:50%;border-top:3px dashed var(--sun)}
+.road button{position:absolute;top:50%;width:30px;height:44px;margin:-22px 0 0 -15px;display:grid;place-items:center}.road button i{font-style:normal;font-weight:700;font-size:13px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:var(--road);border:2px solid #fff;color:#fff}.road button.ok i{background:#fff;color:var(--road)}.road button.on i{background:var(--sun);border-color:var(--sun);color:#10242b}
+.car{position:absolute;top:-13px;width:42px;margin-left:-21px;transition:left .8s;pointer-events:none}
+/* next */
+.next{background:var(--sun);color:#10242b;border-radius:20px;border:4px solid #10242b;box-shadow:0 0 0 4px var(--sun);padding:18px;margin:4px}
+.next .k{display:flex;justify-content:space-between;gap:10px;font-weight:700;align-items:center}.next h2{font-size:31px;line-height:1.05;margin:8px 0 8px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 16px;font-weight:700}.facts span{display:inline-flex;gap:6px;align-items:center}
+.next p.n{margin-top:10px}.next .act{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}.next .ex{display:flex;justify-content:space-between;margin-top:6px}.next .ex a,.next .ex button{min-height:44px;display:inline-flex;gap:6px;align-items:center;color:#10242b;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.shot{display:flex;gap:8px;margin-top:12px;background:#10242b14;padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.4}
+.ban{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--panel);border-radius:14px;padding:10px 14px;margin-top:16px;font-weight:600}.ban .btn{padding:0 16px;min-height:44px;background:var(--sea);color:light-dark(#fff,#0b1a20);flex:none}
+.map{position:relative;border-radius:16px;overflow:hidden;background:var(--panel);height:340px}.map iframe{width:100%;height:100%;border:0;display:block}.map .off{padding:24px;height:100%;display:grid;align-content:center;justify-items:start;gap:12px}
+.two{display:grid;gap:0 32px}@media(min-width:900px){.two{grid-template-columns:1fr 1fr}.hero{height:320px}.hero>svg{left:50%;width:50%}.map{height:440px}h1{font-size:44px}}
+/* stops */
+ul{list-style:none;margin:0;padding:0}
+.stop{display:grid;grid-template-columns:44px 1fr 44px;gap:10px;padding:10px 0;border-top:1px solid var(--line);align-items:start}.stop:first-child{border-top:0}
+.tick{width:44px;height:44px;display:grid;place-items:center}.tick i{width:28px;height:28px;border-radius:50%;border:2px solid var(--soft);display:grid;place-items:center;color:transparent}.tick i svg{width:17px;height:17px;stroke-width:3.5}.tick[aria-checked=true] i{background:var(--sea);border-color:var(--sea);color:var(--bg)}
+.tick.sq i{border-radius:8px}.go{width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:var(--panel);color:var(--sea)}
+.stop .tm{font-weight:700;font-size:14px;color:var(--soft)}.stop .tm b{color:var(--ink)}.stop p{font-size:15px;line-height:1.4;color:var(--soft);margin-top:2px}.stop.x h3{color:var(--soft);text-decoration:line-through}.stop.cur{background:linear-gradient(90deg,#ffc61a55,transparent)}
+.day{border-radius:18px;overflow:hidden;background:var(--panel);margin-bottom:14px}.day summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:104px 1fr;min-height:104px}.day summary::-webkit-details-marker{display:none}.day summary>svg{width:104px;height:100%;display:block}
+.day .h{padding:12px 14px}.day .h .d{display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:var(--soft)}.day .h .m{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:14px;font-weight:600;margin-top:4px}.day .h .m span{display:inline-flex;gap:5px;align-items:center}.day .h svg.i{width:18px;height:18px}
+.day ul{padding:0 12px;background:var(--bg);border:1px solid var(--line);border-top:0;border-radius:0 0 18px 18px}
+/* chips */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 12px;margin:0 -16px;scrollbar-width:none}.chips button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;background:var(--panel);font-weight:700}.chips [aria-pressed=true]{background:#10242b;color:#fff}:root .chips [aria-pressed=true]{background:light-dark(#10242b,#ffc61a);color:light-dark(#fff,#10242b)}
+#map .map{height:min(62dvh,620px)}.head{padding-top:calc(22px + env(safe-area-inset-top))}.head p{margin:6px 0 14px}
+.legs li{display:grid;grid-template-columns:1fr auto;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.legs li:first-child{border:0}.legs b{white-space:nowrap}
+/* film */
+.frame{border-radius:16px;overflow:hidden;position:relative;aspect-ratio:16/9;background:#bfe3ea}.frame svg{width:100%;height:100%;display:block}
+.steps{display:grid;gap:12px;margin-top:14px}.steps li{display:grid;grid-template-columns:36px 1fr;gap:10px;align-items:start}.steps li>i{font-style:normal;font-weight:900;background:var(--sun);color:#10242b;width:36px;height:36px;border-radius:50%;display:grid;place-items:center}
+.set li{padding:12px 0;border-top:1px solid var(--line)}.set li:first-child{border:0}.set b{display:flex;justify-content:space-between;gap:12px}.set b span:last-child{color:var(--sea);text-align:end}
+.moves{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}.mv{aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:#bfe3ea;margin-bottom:6px}.mv svg{width:100%;height:100%;display:block;animation:4s ease-in-out infinite alternate}.mv.push svg{animation-name:push}.mv.slide svg{animation-name:slide}.mv.tilt svg{animation-name:tilt}.mv.follow svg{animation-name:foll;animation-duration:.7s}
+@keyframes push{from{transform:scale(1)}to{transform:scale(1.45)}}@keyframes slide{from{transform:scale(1.35) translateX(10%)}to{transform:scale(1.35) translateX(-10%)}}@keyframes tilt{from{transform:scale(1.5) translateY(-15%)}to{transform:scale(1.5) translateY(15%)}}@keyframes foll{from{transform:scale(1.25) translateY(-1%)}to{transform:scale(1.25) translateY(1%)}}
+.light{display:grid;grid-template-columns:repeat(3,1fr);border-radius:16px;overflow:hidden;color:#10242b;text-align:center}.light div{padding:14px 6px}.light b{display:block;font-size:24px;font-weight:900;line-height:1.1}.light div:nth-child(1){background:#bfe3ea}.light div:nth-child(2){background:var(--sun)}.light div:nth-child(3){background:#f59a72}
+/* todo */
+.todo li{display:grid;grid-template-columns:44px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.todo li:first-child{border:0}.todo .tx{padding-top:9px}.todo li.x h3{text-decoration:line-through;color:var(--soft)}.todo p{font-size:15px;color:var(--soft);line-height:1.4}.todo .lk{display:flex;flex-wrap:wrap;gap:0 18px}.todo .lk a{font-weight:700;min-height:44px;display:inline-flex;align-items:center;gap:6px}
+nav{position:fixed;z-index:5;inset:auto 0 0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}nav .in{display:grid;grid-template-columns:repeat(5,1fr);max-width:640px;margin:auto}nav a{height:61px;display:grid;place-content:center;justify-items:center;gap:2px;font-size:13px;font-weight:700;color:var(--soft);text-decoration:none}nav a[aria-current]{color:var(--ink)}nav a[aria-current] svg{background:var(--sun);color:#10242b;border-radius:14px;box-shadow:0 0 0 4px var(--sun),8px 0 0 4px var(--sun),-8px 0 0 4px var(--sun)}
+.toast{position:fixed;z-index:6;left:16px;right:16px;bottom:calc(var(--nav) + 12px);max-width:480px;margin:auto;background:#10242b;color:#fff;border-radius:14px;padding:6px 8px 6px 16px;display:flex;justify-content:space-between;align-items:center;min-height:56px;border:1px solid #3a545d}.toast button{min-height:44px;padding:0 14px;color:var(--sun);font-weight:700}
+</style></head><body>
+<main id="lock" class="page" hidden><div class="wrap head"><h1>Open your trip link</h1><p class="soft">This page is locked. Open the full link you were sent, or paste it here.</p><input id="key" aria-label="Trip link" autocomplete="off" style="width:100%;min-height:50px;font:inherit;padding:0 14px;border-radius:12px;border:2px solid var(--soft);background:var(--bg);color:var(--ink)"><button class="btn dark" id="unlock" style="margin-top:12px;padding:0 20px">Unlock</button></div></main>
+
+<main id="now" class="page" hidden><div class="hero" id="hero"></div><div class="road"><div class="in" id="road"></div></div>
+<div class="wrap"><div id="ban"></div><div class="two"><section class="b"><div id="next"></div></section>
+<section class="b"><h2 id="mapT">The drive there</h2><div class="map" id="nowMap"></div></section></div>
+<section class="b"><h2>After that</h2><ul id="after"></ul></section></div></main>
+
+<main id="trip" class="page" hidden><div class="wrap"><div class="head"><h1>One big loop</h1><p class="soft" id="prog"></p></div><div id="days"></div>
+<section class="b"><h2>Two phones, same ticks</h2><p class="soft">Each phone keeps its own ticks. Send this link to the other phone and open it there to copy yours across.</p><button class="btn" id="share" style="padding:0 18px;margin-top:12px">Send my ticks</button></section></div></main>
+
+<main id="map" class="page" hidden><div class="wrap"><div class="head"><h1>The road</h1><p class="soft" id="mapSub"></p></div><div class="chips" id="chips"></div><div class="map" id="bigMap"></div><a class="btn" id="openG" target="_blank" rel="noopener" style="margin:12px 0;width:100%">Open in Google Maps</a><section class="b" style="padding-top:10px"><h2 id="legT"></h2><ul class="legs" id="legs"></ul></section></div></main>
+
+<main id="film" class="page" hidden><div class="wrap"><div class="head"><h1>Film a video postcard</h1><p class="soft">One still, steady shot that looks like a postcard, but moves.</p></div>
+<div class="two"><div><div class="frame" id="frame"></div></div><ol class="steps" style="list-style:none;padding:0;margin-bottom:0">
+<li><i>1</i><div><h3>Stand still and level the horizon</h3><p class="soft sm">Elbows in, or rest on a fence. Let the waves or birds do the moving.</p></div></li>
+<li><i>2</i><div><h3>Put something close in the frame</h3><p class="soft sm">Grass, a railing or each other. Close plus far gives depth.</p></div></li>
+<li><i>3</i><div><h3>Place the main thing on a grid line</h3><p class="soft sm">One third in from the side usually beats dead centre.</p></div></li>
+<li><i>4</i><div><h3>Lock the exposure, then hold for 10 seconds</h3><p class="soft sm">Count to ten before you touch stop.</p></div></li></ol></div>
+<section class="b"><h2 id="lightT">Best light</h2><div class="light" id="light"></div><p class="soft sm" style="margin-top:8px">The golden hour is the last hour before sunset. Keep the sun to your side or behind you.</p></section>
+<section class="b"><h2>Camera settings</h2><div class="chips" id="cams"></div><ul class="set" id="set"></ul></section>
+<section class="b"><h2>Five easy moves</h2><p class="soft" style="margin-bottom:12px">Go half as fast as feels right. One move per clip.</p><div class="moves" id="moves"></div></section>
+<section class="b"><h2>At every stop, get three</h2><p><b>Wide:</b> the whole place. <b>Medium:</b> one of you in it. <b>Close:</b> hands, food, sand, a sign. Ten seconds each and the edit nearly makes itself.</p></section>
+<section class="b"><h2>Shot list</h2><div class="chips" id="shotDays"></div><ul class="todo" id="shots"></ul></section>
+<section class="b"><h2>Every night</h2><p>Copy the clips off, star your best three, and charge the phone, Osmo and power bank.</p></section>
+<p class="soft sm" style="padding:24px 0">Settings are based on guides by Moment, SANDMARC, CineD, DroneXL and Suspension Traveler. Menu names can differ a little between models.</p></div></main>
+
+<main id="todo" class="page" hidden><div class="wrap"><div class="head"><h1>To do</h1><p class="soft" id="todoSub"></p></div><div id="todos"></div>
+<section class="b" style="padding-bottom:28px"><h2>If something goes wrong</h2><p><b>Emergency: 000</b> for police, fire or ambulance.</p><div class="todo"><div class="lk"><a href="https://emergency.vic.gov.au" target="_blank" rel="noopener">VicEmergency fires and warnings</a><a href="https://traffic.transport.vic.gov.au" target="_blank" rel="noopener">VicTraffic roads</a><a href="https://www.livetraffic.com" target="_blank" rel="noopener">Live Traffic NSW</a></div></div></section></div></main>
+
+<nav aria-label="Pages"><div class="in" id="nav"></div></nav><div id="toast" class="toast" role="status" hidden></div>
+<script src="app.js"></script></body></html>
