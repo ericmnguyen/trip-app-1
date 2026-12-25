@@ -42,7 +42,7 @@ const stamp=k=>{S.at[k]=Math.max(Date.now()+skew,(S.at[k]||0)+1);S.dirty[k]=1};
 let skew=0; // phone clock compared with the database clock
 
 // ---------- icons
-const P={now:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',trip:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',map:'<path d="M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7 9 4zM9 4v13M15 7v13"/>',film:'<rect x="3" y="7" width="12" height="11" rx="2"/><path d="m15 11 6-3v9l-6-3"/>',events:'<path d="M4 7h16v3.500a1.800 1.800 0 0 0 0 3.500V17.500H4V14a1.800 1.800 0 0 0 0-3.500zM14 7v10.500"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',plus:'<path d="M12 5v14M5 12h14"/>',todo:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',check:'<path d="m5 13 4 4L19 7"/>',go:'<path d="M12 3 21 12 12 21 3 12z"/><path d="M9 14v-2.500h5.500M12.500 9.500l2 2-2 2"/>',car:'<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2M18 16v2"/>',see:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.500"/>',eat:'<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2.500 0-3-3-3-5s1-6 3-6z"/>',bed:'<path d="M3 19V6M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-8v5M6.500 11.500h.01"/>',ferry:'<path d="M3 15h18l-2.500 5h-13zM6 15v-5h9l3 5M9 10V6h3v4"/>',rest:'<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 4.500h-2M8 3v3M12 3v3"/>',home:'<path d="m3 11 9-7 9 7M6 9v11h12V9"/>',phone:'<path d="M6 3h4l1.500 5L9 9.500a12 12 0 0 0 5.500 5.500L16 12.500l5 1.500v4a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',link:'<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>',
+const P={near:'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.500"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3"/>',now:'<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/>',trip:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',map:'<path d="M9 4 3 6.500v13L9 17l6 3 6-2.500v-13L15 7 9 4zM9 4v13M15 7v13"/>',film:'<rect x="3" y="7" width="12" height="11" rx="2"/><path d="m15 11 6-3v9l-6-3"/>',events:'<path d="M4 7h16v3.500a1.800 1.800 0 0 0 0 3.500V17.500H4V14a1.800 1.800 0 0 0 0-3.500zM14 7v10.500"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',plus:'<path d="M12 5v14M5 12h14"/>',todo:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="m8 12 3 3 5-6"/>',check:'<path d="m5 13 4 4L19 7"/>',go:'<path d="M12 3 21 12 12 21 3 12z"/><path d="M9 14v-2.500h5.500M12.500 9.500l2 2-2 2"/>',car:'<path d="M4 16v-4l2-5h12l2 5v4zM4 12h16M6 16v2M18 16v2"/>',see:'<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/><circle cx="12" cy="12" r="2.500"/>',eat:'<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2.500 0-3-3-3-5s1-6 3-6z"/>',bed:'<path d="M3 19V6M3 15h18v4M21 15v-2a3 3 0 0 0-3-3h-8v5M6.500 11.500h.01"/>',ferry:'<path d="M3 15h18l-2.500 5h-13zM6 15v-5h9l3 5M9 10V6h3v4"/>',rest:'<path d="M5 9h11v5a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 10h2a2 2 0 0 1 0 4.500h-2M8 3v3M12 3v3"/>',home:'<path d="m3 11 9-7 9 7M6 9v11h12V9"/>',phone:'<path d="M6 3h4l1.500 5L9 9.500a12 12 0 0 0 5.500 5.500L16 12.500l5 1.500v4a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z"/>',link:'<path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5"/>',
 sun:'<circle cx="12" cy="12" r="4.500"/><path d="M12 2v2.500M12 19.500V22M2 12h2.500M19.500 12H22M5 5l1.700 1.700M17.300 17.300 19 19M5 19l1.700-1.700M17.300 6.700 19 5"/>',cloud:'<path d="M7 18a4.500 4.500 0 0 1 0-9 6 6 0 0 1 11.500 1.500A3.800 3.800 0 0 1 18 18z"/>',rain:'<path d="M7 14a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.300A3.500 3.500 0 0 1 17 14zM8 17l-1 3M12.500 17l-1 3M17 17l-1 3"/>',storm:'<path d="M7 14a4 4 0 0 1 0-8 5.500 5.500 0 0 1 10.500 1.300A3.500 3.500 0 0 1 17 14M13 11l-3 5h4l-3 5"/>'};
 const I=n=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 
@@ -133,6 +133,49 @@ function drawRoad(){
 }
 setInterval(()=>{if(!document.hidden){loadWx();loadRoad()}},60000);
 
+// ---------- near me: OpenStreetMap places around this phone. The position is never saved or synced.
+const NQ={eat:['[amenity~"^(cafe|restaurant|fast_food|pub|ice_cream)$"]','[shop=bakery]'],go:['[tourism~"^(viewpoint|attraction|museum|gallery|zoo|aquarium|theme_park)$"]','[natural~"^(beach|cave_entrance)$"]','[waterway=waterfall]','[leisure~"^(nature_reserve|bird_hide|wildlife_hide)$"]','[highway=trailhead]']};
+const NT={cafe:'Cafe',restaurant:'Restaurant',fast_food:'Takeaway',pub:'Pub',ice_cream:'Ice cream',bakery:'Bakery',viewpoint:'Lookout',attraction:'Attraction',museum:'Museum',gallery:'Gallery',zoo:'Wildlife park or zoo',aquarium:'Aquarium',theme_park:'Theme park',beach:'Beach',cave_entrance:'Cave',waterfall:'Waterfall',nature_reserve:'Nature reserve',bird_hide:'Bird hide',wildlife_hide:'Wildlife hide',trailhead:'Start of a walk'};
+const OVER=['https://ovp.dresel.systems/api-oc/interpreter','https://overpass.private.coffee/api/interpreter'];
+let pos=null,nearM='eat',NR={},nearL=[],nearMsg='',nearRun=0;
+const km=(a,b)=>{const r=Math.PI/180,x=(b[1]-a[1])*r*Math.cos((a[0]+b[0])/2*r),y=(b[0]-a[0])*r;return Math.hypot(x,y)*6371};
+const far=k=>k<.95?Math.max(50,Math.round(k*20)*50)+' m':(k<9.95?k.toFixed(1):Math.round(k))+' km';
+function openNear(){drawNear();let ok;try{ok=localStorage.getItem(KEY+'.near')}catch(e){}if(ok&&(!pos||Date.now()-pos.at>3e5))locate()}
+function locate(){
+  if(!navigator.geolocation){nearMsg='This browser can\'t share your location. Use the Google Maps buttons below.';return drawNear()}
+  const run=++nearRun;nearMsg='Finding where you are.';drawNear(1);
+  navigator.geolocation.getCurrentPosition(p=>{if(run!==nearRun)return;pos={c:[p.coords.latitude,p.coords.longitude],at:Date.now()};NR={};try{localStorage.setItem(KEY+'.near',1)}catch(e){}findNear()},
+    e=>{if(run!==nearRun)return;nearMsg=e.code===1?'Location is turned off for this page. Allow it in your browser settings, then tap the button again.':'Your phone could not get a location. Step outside or away from tall buildings and try again.';if(e.code===1)try{localStorage.removeItem(KEY+'.near')}catch(x){}drawNear()},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
+}
+async function ask(q){for(const u of OVER)try{const r=await fetch(u,{method:'POST',body:new URLSearchParams({data:q}),signal:AbortSignal.timeout(12000)});if(r.ok){const j=await r.json();if(j.elements.length||!j.remark)return j.elements}}catch(e){}throw 0}
+async function findNear(){
+  const run=++nearRun,m=nearM;if(!navigator.onLine){nearMsg='No signal, so new places can\'t load. Try again when you are back in range.';return drawNear()}
+  nearMsg='Looking around you.';drawNear(1);
+  try{
+    let l=[],rad;
+    // Widen the circle until there is a decent choice: a city block or half of the Prom.
+    for(rad of m==='eat'?[600,4000,15000,40000]:[3000,12000,40000]){
+      const at=`(around:${rad},${pos.c.map(x=>x.toFixed(3))})`,e=await ask(`[out:json][timeout:10];(${NQ[m].map(f=>`nw${at}${f}[name];`).join('')});out tags center 800;`);
+      if(run!==nearRun)return;
+      l=e.map(x=>{const t=x.tags,c=x.center||x,k=[t.amenity,t.shop,t.tourism,t.natural,t.waterway,t.leisure,t.highway].find(v=>NT[v]);return{n:t.name,c:[c.lat,c.lon],y:NT[k]||'Place',o:t.opening_hours||'',km:km(pos.c,[c.lat,c.lon])}}).sort((a,b)=>a.km-b.km);
+      l=l.filter((x,i)=>!l.slice(0,i).some(y=>y.n===x.n&&km(y.c,x.c)<.5));if(l.length>=12)break;
+    }
+    NR[m]={l:l.slice(0,30),rad};nearMsg='';
+  }catch(e){if(run!==nearRun)return;nearMsg='The free place search is not answering. Try again, or use the Google Maps buttons below.'}
+  drawNear();
+}
+const DN={Mo:'Mon',Tu:'Tue',We:'Wed',Th:'Thu',Fr:'Fri',Sa:'Sat',Su:'Sun',PH:'public holidays',off:'closed'};
+function drawNear(load){
+  for(const b of document.querySelectorAll('[data-near]'))b.setAttribute('aria-pressed',b.dataset.near===nearM);
+  const r=NR[nearM];$('sign').className='sign '+nearM;$('nearB').textContent=pos?'Search again from here':'Find places near me';$('nearB').disabled=!!load;
+  $('nearS').textContent=nearMsg||(r?`${r.l.length} closest places within ${r.rad/1000} km, at ${new Date(pos.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}.`:'Your phone will ask to share your location. Your exact spot stays on this phone.');
+  const own=!pos?[]:(nearM==='eat'?STOPS.filter(s=>s.k==='eat'&&!S.done[s.id]):[...STOPS.filter(s=>s.k==='see'&&!S.done[s.id]),...EVENTS.filter(e=>e.c)]).map(s=>({n:s.n,c:s.c,q:s.q,y:`Day ${s.d} on your trip`,o:s.at?s.t:'',mine:1,km:km(pos.c,s.c)})).filter(s=>s.km<25).sort((a,b)=>a.km-b.km).slice(0,4);
+  nearL=[...own,...r?r.l:[]];$('sign').hidden=!nearL.length&&!r;
+  $('sign').innerHTML=nearL.map((x,i)=>{const g=x.q||`${x.n} ${x.c[0].toFixed(5)},${x.c[1].toFixed(5)}`,o=x.mine?x.o:x.o.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g,d=>DN[d]).slice(0,90);
+    return `<li${x.mine?' class="mine"':''}><details><summary><span><b>${esc(x.n)}</b><small>${esc(x.y)}</small></span><strong>${far(x.km)}</strong></summary>${o?`<p>${x.mine?'':'Listed hours: '}${esc(o)}</p>`:''}<div class="lk"><a href="https://www.google.com/maps/search/?api=1&query=${E(g)}" target="_blank" rel="noopener">${I('go')}Maps</a><a href="${x.mine?wazeL(x.q):`https://waze.com/ul?ll=${x.c}&navigate=yes`}" target="_blank" rel="noopener">${I('go')}Waze</a>${x.mine?'':`<button data-nadd="${i}">${I('plus')}Add to list</button>`}</div></details></li>`}).join('')||'<li class="none">Nothing listed within 40 km. Try Google Maps below.</li>';
+}
+$('nearG').innerHTML=[['Food','restaurants'],['Coffee','coffee'],['Petrol','petrol station'],['Toilets','public toilets'],['Things to do','things to do']].map(([n,q])=>`<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${E(q+' near me')}" target="_blank" rel="noopener">${n}</a>`).join('');
+
 // ---------- pages
 function drawNow(){
   const s=cur(),d=DAYS[(s?s.d:DAYS.length)-1],w=wx(d.n),all=STOPS.length,left=STOPS.filter(x=>!S.done[x.id]).length;
@@ -151,7 +194,7 @@ function drawNow(){
   $('next').innerHTML=`<div class="next"><div class="k"><span class="row">${I(s.k)}Next stop</span><span>${s.op?'Optional':'Stop '+(STOPS.indexOf(s)+1)+' of '+all}</span></div><h2>${esc(s.n)}</h2>
   <div class="facts">${s.lv?`<span>Leave ${s.lv}</span>`:''}<span>Arrive ${s.t}</span>${s.dr?`<span>${I('car')}${hm(s.dr)}</span>`:''}</div>
   ${s.w&&s.w!=='You'?`<p class="n"><b>Driving:</b> ${esc(s.w)}</p>`:''}${s.o?`<p class="n">${esc(s.o)}</p>`:''}
-  ${s.s?`<div class="shot">${I('film')}<span><b>Film this:</b> ${esc(s.s)}</span></div>`:''}
+  ${s.s?`<a class="shot" href="${H('film')}">${I('film')}<span><b>Film this:</b> ${esc(s.s)}</span></a>`:''}
   <div class="act"><a class="btn dark" href="${dirL(s.q)}" target="_blank" rel="noopener">${I('go')}Maps</a><a class="btn dark" href="${wazeL(s.q)}" target="_blank" rel="noopener">${I('go')}Waze</a><button class="btn white" style="grid-column:1/-1" data-done="${s.id}">${I('check')}Been there</button></div>
   <div class="ex">${s.p?tel(s.p):s.l?`<a href="${s.l[1]}" target="_blank" rel="noopener">${esc(s.l[0])}</a>`:'<span></span>'}<button data-skip="${s.id}">Skip this one</button></div></div>`;
   $('mapT').textContent=s.dr?'The drive there':'Where it is';
@@ -221,10 +264,10 @@ function drawEvents(){
 function draw(){const k=['chips','shotDays','cams'].map(i=>[i,$(i).scrollLeft]);drawNow();drawTrip();drawMap();drawEvents();drawFilm();drawTodo();k.forEach(([i,x])=>$(i).scrollLeft=x)}
 
 // ---------- navigation
-const PAGES=[['now','Now'],['trip','Trip'],['map','Map'],['events','Events'],['film','Film'],['todo','To do']];
+const PAGES=[['now','Now'],['near','Near me'],['trip','Trip'],['map','Map'],['events','Events'],['todo','To do']];
 function route(){
-  const h=PAGES.some(p=>p[0]===page())?page():'now';
-  for(const [p] of PAGES)$(p).hidden=p!==h;
+  const h=page()==='film'||PAGES.some(p=>p[0]===page())?page():'now';
+  for(const p of ['film',...PAGES.map(p=>p[0])])$(p).hidden=p!==h;$('filmL').href=H('film');if(h==='near')openNear();
   $('nav').innerHTML=PAGES.map(p=>`<a href="${H(p[0])}"${p[0]===h?' aria-current="page"':''}>${I(p[0])}${p[1]}</a>`).join('');
   if(h==='now')drawNow();if(h==='map')drawMap();scrollTo(0,0);
 }
@@ -243,6 +286,9 @@ document.addEventListener('click',e=>{
   else if(D.edit)form(D.edit)
   else if(D.add!==undefined)form(null,+D.add)
   else if(D.evadd!==undefined){const v=EVENTS[+D.evadd];if(jobs().some(x=>x.h===v.n))toast('Already on your list');else{setEdit(newId(),{g:GROUPS.length-1,h:v.n,p:`Day ${v.d}. ${v.t}. ${v.at}`});toast('Added to Our list in To do')}}
+  else if(b.id==='nearB')locate();
+  else if(D.near){nearM=D.near;drawNear();if(pos&&!NR[nearM])findNear()}
+  else if(D.nadd!==undefined){const x=nearL[+D.nadd];if(jobs().some(j=>j.h===x.n))toast('Already on your list');else{setEdit(newId(),{g:GROUPS.length-1,h:x.n.slice(0,120),p:x.y});toast('Added to Our list in To do')}}
   else if(D.cam){cam=D.cam;drawFilm()}
   else if(D.sd){shotDay=+D.sd;const x=$('shotDays').scrollLeft;drawFilm();$('shotDays').scrollLeft=x}
   else if(D.t){put(D.g,D.t,S[D.g][D.t]?0:1);save();sync();drawTodo();drawFilm();drawNow()}
