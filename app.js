@@ -72,6 +72,7 @@ const hm=m=>m>=60?`${Math.floor(m/60)} h${m%60?' '+m%60+' min':''}`:m+' min';
 const dayDate=(d,o)=>new Date(d.date+'T12:00:00').toLocaleDateString('en-AU',o||{weekday:'short',day:'numeric',month:'short'}).replace(',','');
 const today=()=>{const n=new Date(),k=[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-');return DAYS.find(d=>d.date===k)};
 const prevQ=s=>{const l=byDay(s.d),i=l.indexOf(s);let p=i?l[i-1]:null;if(p&&p.k==='ferry')return FERRY_TO;return p?p.q:DAYS[s.d-1].start};
+const wazeL=q=>`https://waze.com/ul?q=${E(q)}`;
 const dirL=(q,o)=>`https://www.google.com/maps/dir/?api=1&destination=${E(q)}${o?'&origin='+E(o):''}&travelmode=driving`;
 const embed=(a,b)=>`https://maps.google.com/maps?saddr=${E(a)}&daddr=${b.map(E).join('+to:')}&dirflg=d&output=embed`;
 const place=q=>`https://maps.google.com/maps?q=${E(q)}&z=13&output=embed`;
@@ -151,7 +152,7 @@ function drawNow(){
   <div class="facts">${s.lv?`<span>Leave ${s.lv}</span>`:''}<span>Arrive ${s.t}</span>${s.dr?`<span>${I('car')}${hm(s.dr)}</span>`:''}</div>
   ${s.w&&s.w!=='You'?`<p class="n"><b>Driving:</b> ${esc(s.w)}</p>`:''}${s.o?`<p class="n">${esc(s.o)}</p>`:''}
   ${s.s?`<div class="shot">${I('film')}<span><b>Film this:</b> ${esc(s.s)}</span></div>`:''}
-  <div class="act"><a class="btn dark" href="${dirL(s.q)}" target="_blank" rel="noopener">${I('go')}Directions</a><button class="btn white" data-done="${s.id}">${I('check')}Been there</button></div>
+  <div class="act"><a class="btn dark" href="${dirL(s.q)}" target="_blank" rel="noopener">${I('go')}Maps</a><a class="btn dark" href="${wazeL(s.q)}" target="_blank" rel="noopener">${I('go')}Waze</a><button class="btn white" style="grid-column:1/-1" data-done="${s.id}">${I('check')}Been there</button></div>
   <div class="ex">${s.p?tel(s.p):s.l?`<a href="${s.l[1]}" target="_blank" rel="noopener">${esc(s.l[0])}</a>`:'<span></span>'}<button data-skip="${s.id}">Skip this one</button></div></div>`;
   $('mapT').textContent=s.dr?'The drive there':'Where it is';
   if(page()==='now')putMap($('nowMap'),s.dr?embed(prevQ(s),[s.q]):place(s.q),'Map to '+s.n,dirL(s.q));
@@ -215,7 +216,7 @@ $('fX').onclick=()=>{const id=editing,b=S.edits[id];$('dlg').close();setEdit(id,
 function drawEvents(){
   $('evC').textContent=CHECKED?`Things on while you are in town. Last checked ${CHECKED}. Confirm before you go.`:'';
   const c=cur(),n=c?c.d:1,td=[...DAYS.filter(d=>d.n>=n),...DAYS.filter(d=>d.n<n)];
-  $('evs').innerHTML=td.map(d=>{const l=EVENTS.filter(e=>e.d===d.n);return `<section class="b"><div class="dh"><h2>Day ${d.n}, ${esc(d.wx[0])}</h2><span class="soft sm">${dayDate(d)}</span></div>${l.length?l.map(e=>`<article class="ev">${e.best?'<span class="tag">Good fit</span>':''}${e.free?'<span class="tag f">Free</span>':''}<h3>${esc(e.n)}</h3><p class="when">${esc(e.t)}</p><p>${esc(e.at)}</p><p class="soft">${esc(e.near)}</p><div class="lk"><a href="${dirL(e.q)}" target="_blank" rel="noopener">${I('go')}Directions</a><a href="${e.l}" target="_blank" rel="noopener">${I('link')}Details</a><button data-evadd="${EVENTS.indexOf(e)}">${I('plus')}Add to list</button></div></article>`).join(''):'<p class="soft" style="padding:12px 0 0">Nothing solid found for this day.</p>'}<div class="ev" style="border:0;padding:0"><div class="lk"><a href="https://www.google.com/search?q=${E('events near '+d.wx[0]+' '+dayDate(d,{day:'numeric',month:'long',year:'numeric'}))}" target="_blank" rel="noopener">${I('link')}Search Google for more</a></div></div></section>`}).join('');
+  $('evs').innerHTML=td.map(d=>{const l=EVENTS.filter(e=>e.d===d.n);return `<section class="b"><div class="dh"><h2>Day ${d.n}, ${esc(d.wx[0])}</h2><span class="soft sm">${dayDate(d)}</span></div>${l.length?l.map(e=>`<article class="ev">${e.best?'<span class="tag">Good fit</span>':''}${e.free?'<span class="tag f">Free</span>':''}<h3>${esc(e.n)}</h3><p class="when">${esc(e.t)}</p><p>${esc(e.at)}</p><p class="soft">${esc(e.near)}</p><div class="lk"><a href="${dirL(e.q)}" target="_blank" rel="noopener">${I('go')}Maps</a><a href="${wazeL(e.q)}" target="_blank" rel="noopener">${I('go')}Waze</a><a href="${e.l}" target="_blank" rel="noopener">${I('link')}Details</a><button data-evadd="${EVENTS.indexOf(e)}">${I('plus')}Add to list</button></div></article>`).join(''):'<p class="soft" style="padding:12px 0 0">Nothing solid found for this day.</p>'}<div class="ev" style="border:0;padding:0"><div class="lk"><a href="https://www.google.com/search?q=${E('events near '+d.wx[0]+' '+dayDate(d,{day:'numeric',month:'long',year:'numeric'}))}" target="_blank" rel="noopener">${I('link')}Search Google for more</a></div></div></section>`}).join('');
 }
 function draw(){const k=['chips','shotDays','cams'].map(i=>[i,$(i).scrollLeft]);drawNow();drawTrip();drawMap();drawEvents();drawFilm();drawTodo();k.forEach(([i,x])=>$(i).scrollLeft=x)}
 
