@@ -167,7 +167,7 @@ async function findNear(){
 const DN={Mo:'Mon',Tu:'Tue',We:'Wed',Th:'Thu',Fr:'Fri',Sa:'Sat',Su:'Sun',PH:'public holidays',off:'closed'};
 function drawNear(load){
   for(const b of document.querySelectorAll('[data-near]'))b.setAttribute('aria-pressed',b.dataset.near===nearM);
-  const r=NR[nearM];$('sign').className='sign '+nearM;$('nearB').textContent=pos?'Search again from here':'Find places near me';$('nearB').disabled=!!load;
+  const r=NR[nearM];$('sign').className='sign s-'+nearM;$('nearB').textContent=pos?'Search again from here':'Find places near me';$('nearB').disabled=!!load;
   $('nearS').textContent=nearMsg||(r?`${r.l.length} closest places within ${r.rad/1000} km, at ${new Date(pos.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}.`:'Your phone will ask to share your location. Your exact spot stays on this phone.');
   const own=!pos?[]:(nearM==='eat'?STOPS.filter(s=>s.k==='eat'&&!S.done[s.id]):[...STOPS.filter(s=>s.k==='see'&&!S.done[s.id]),...EVENTS.filter(e=>e.c)]).map(s=>({n:s.n,c:s.c,q:s.q,y:`Day ${s.d} on your trip`,o:s.at?s.t:'',mine:1,km:km(pos.c,s.c)})).filter(s=>s.km<25).sort((a,b)=>a.km-b.km).slice(0,4);
   nearL=[...own,...r?r.l:[]];$('sign').hidden=!nearL.length&&!r;
