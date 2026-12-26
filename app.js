@@ -222,7 +222,7 @@ function drawMap(){
   $('chips').innerHTML=[0,...DAYS.map(d=>d.n)].map(n=>`<button data-map="${n}" aria-pressed="${n===mapDay}">${n?'Day '+n:'Whole loop'}</button>`).join('');
   if(!mapDay){const t=STOPS.reduce((a,s)=>a+(s.dr||0),0);$('mapSub').textContent=`About ${Math.round(t/60)} hours of driving over ${DAYS.length} days`;
     if(page()==='map')putMap($('bigMap'),loopSrc(),'Whole trip route','https://www.google.com/maps');
-    $('openG').href='https://www.google.com/maps/dir/'+LOOP.filter((x,i)=>![3,6,8,11].includes(i)).map(E).join('/');
+    $('openG').href='https://www.google.com/maps/dir/'+LOOP.filter((x,i)=>![2,3,5,7,10,11,14].includes(i)).map(E).join('/');
     $('legT').textContent='Driving each day';$('legs').innerHTML=DAYS.map(d=>`<li><span>Day ${d.n}, ${esc(title(d))}</span><b>${(x=>x?hm(x):'None')(byDay(d.n).reduce((a,s)=>a+(s.dr||0),0))}</b></li>`).join('');return}
   const d=DAYS[mapDay-1],l=byDay(mapDay),q=l.map(s=>s.k==='ferry'?[s.q,FERRY_TO]:[s.q]).flat();
   $('mapSub').textContent=`${dayDate(d)}, ${title(d)}`;
