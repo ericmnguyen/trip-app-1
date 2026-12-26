@@ -177,8 +177,8 @@ function drawNear(load){
   for(const b of document.querySelectorAll('[data-near]'))b.setAttribute('aria-pressed',b.dataset.near===nearM);
   const r=NR[nearM];$('sign').className='sign s-'+nearM;$('nearB').textContent=pos?'Search again from here':'Find places near me';$('nearB').disabled=!!load;
   const st=nearM==='story';
-  // visited: a stop within 3 km is ticked (2 means skipped)
-  const all=st?STORIES.map(s=>({n:s.n,c:s.c,y:s.h,s:s.t,l:s.l,q:s.n,d:s.d,mine:1,km:pos?km(pos.c,s.c):0,been:STOPS.some(x=>S.done[x.id]===1&&km(x.c,s.c)<3)})):[],
+  // visited: a stop within 3 km is ticked (2 means skipped), beds don't count
+  const all=st?STORIES.map(s=>({n:s.n,c:s.c,y:s.h,s:s.t,l:s.l,q:s.n,d:s.d,mine:1,km:pos?km(pos.c,s.c):0,been:STOPS.some(x=>x.k!=='bed'&&S.done[x.id]===1&&km(x.c,s.c)<3)})):[],
     here=s=>pos?s.km<60:!s.been,been=all.filter(s=>s.been&&!here(s)).map(s=>({...s,far:1}));
   const own=st?all.filter(here).sort((a,b)=>a.km-b.km):!pos?[]:(nearM==='eat'?STOPS.filter(s=>s.k==='eat'&&!S.done[s.id]):[...STOPS.filter(s=>s.k==='see'&&!S.done[s.id]),...EVENTS.filter(e=>e.c)]).map(s=>({n:s.n,c:s.c,q:s.q,y:`Day ${s.d} on your trip`,o:s.at?s.t:'',mine:1,km:km(pos.c,s.c)})).filter(s=>s.km<25).sort((a,b)=>a.km-b.km).slice(0,4);
   const near=[...own,...r?r.l:[]];nearL=pos?[...near,...been]:[...been,...near];const heads=been.length?{[pos?near.length:0]:'Places you have visited',...!pos&&near.length?{[been.length]:'Coming up'}:{}}:{};$('nearS').textContent=nearMsg||(st?r?`${near.length?'Stories around you, closest first':'No stories close by'}.${been.length?' Places you have visited are further down.':''} Tap one to read it.`:'Stories from your route. Tap one to read it.':r?`${r.l.length} closest places within ${r.rad/1000} km, at ${new Date(pos.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}.`:'Your phone will ask to share your location. Your exact spot stays on this phone.');$('sign').hidden=!nearL.length&&!r;const open=[...document.querySelectorAll('#sign details[open]')].map(e=>e.dataset.n);
