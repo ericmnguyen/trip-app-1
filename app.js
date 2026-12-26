@@ -26,7 +26,7 @@ if('serviceWorker' in navigator){ // when a new version is published, load it by
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!done){done=true;location.reload()}});
 }
 
-function start({DAYS,STOPS,TODO,CAMS,LOOP,FERRY_TO,DB,EVENTS=[],CHECKED=''}){
+function start({DAYS,STOPS,TODO,CAMS,LOOP,FERRY_TO,DB,EVENTS=[],CHECKED='',STORIES=[]}){
 
 const $=i=>document.getElementById(i),E=encodeURIComponent;
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
@@ -148,10 +148,18 @@ function locate(){
     e=>{if(run!==nearRun)return;nearMsg=e.code===1?'Location is turned off for this page. Allow it in your browser settings, then tap the button again.':'Your phone could not get a location. Step outside or away from tall buildings and try again.';if(e.code===1)try{localStorage.removeItem(KEY+'.near')}catch(x){}drawNear()},{enableHighAccuracy:true,timeout:15000,maximumAge:60000});
 }
 async function ask(q){for(const u of OVER)try{const r=await fetch(u,{method:'POST',body:new URLSearchParams({data:q}),signal:AbortSignal.timeout(12000)});if(r.ok){const j=await r.json();if(j.elements.length||!j.remark)return j.elements}}catch(e){}throw 0}
+// Wikipedia articles around here, minus the dull ones: schools, stations, councils and one-line stubs.
+async function wiki(){
+  const r=await fetch(`https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=geosearch&ggscoord=${pos.c.map(x=>x.toFixed(3)).join('%7C')}&ggsradius=10000&ggslimit=20&prop=extracts%7Ccoordinates&exintro=1&explaintext=1&exsentences=5&exlimit=20&colimit=20`,{signal:AbortSignal.timeout(12000)});
+  if(!r.ok)throw 0;const j=await r.json();if(j.error)throw 0;
+  return (j.query?j.query.pages:[]).filter(p=>p.coordinates&&(p.extract||'').length>150&&!/school|college|station|electoral|division|shire|city of|correctional|football|hospital/i.test(p.title)&&!STORIES.some(s=>s.n===p.title))
+    .map(p=>{const c=[p.coordinates[0].lat,p.coordinates[0].lon];return{n:p.title,c,y:'From Wikipedia',s:p.extract,l:'https://en.wikipedia.org/wiki/'+E(p.title.replace(/ /g,'_')),km:km(pos.c,c)}}).sort((a,b)=>a.km-b.km);
+}
 async function findNear(){
-  const run=++nearRun,m=nearM;if(!navigator.onLine){nearMsg='No signal, so new places can\'t load. Try again when you are back in range.';return drawNear()}
+  const run=++nearRun,m=nearM;if(!navigator.onLine){nearMsg=m==='story'?'No signal, so only the saved stories show.':'No signal, so new places can\'t load. Try again when you are back in range.';return drawNear()}
   nearMsg='Looking around you.';drawNear(1);
   try{
+    if(m==='story'){const l=await wiki();if(run!==nearRun)return;NR.story={l,rad:10};nearMsg='';return drawNear()}
     let l=[],rad;
     // Widen the circle until there is a decent choice: a city block or half of the Prom.
     for(rad of m==='eat'?[600,4000,15000,40000]:[3000,12000,40000]){
@@ -161,18 +169,18 @@ async function findNear(){
       l=l.filter((x,i)=>!l.slice(0,i).some(y=>y.n===x.n&&km(y.c,x.c)<.5));if(l.length>=12)break;
     }
     NR[m]={l:l.slice(0,30),rad};nearMsg='';
-  }catch(e){if(run!==nearRun)return;nearMsg='The free place search is not answering. Try again, or use the Google Maps buttons below.'}
+  }catch(e){if(run!==nearRun)return;nearMsg=m==='story'?'Wikipedia is not answering. The saved stories still work.':'The free place search is not answering. Try again, or use the Google Maps buttons below.'}
   drawNear();
 }
 const DN={Mo:'Mon',Tu:'Tue',We:'Wed',Th:'Thu',Fr:'Fri',Sa:'Sat',Su:'Sun',PH:'public holidays',off:'closed'};
 function drawNear(load){
   for(const b of document.querySelectorAll('[data-near]'))b.setAttribute('aria-pressed',b.dataset.near===nearM);
   const r=NR[nearM];$('sign').className='sign s-'+nearM;$('nearB').textContent=pos?'Search again from here':'Find places near me';$('nearB').disabled=!!load;
-  $('nearS').textContent=nearMsg||(r?`${r.l.length} closest places within ${r.rad/1000} km, at ${new Date(pos.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}.`:'Your phone will ask to share your location. Your exact spot stays on this phone.');
-  const own=!pos?[]:(nearM==='eat'?STOPS.filter(s=>s.k==='eat'&&!S.done[s.id]):[...STOPS.filter(s=>s.k==='see'&&!S.done[s.id]),...EVENTS.filter(e=>e.c)]).map(s=>({n:s.n,c:s.c,q:s.q,y:`Day ${s.d} on your trip`,o:s.at?s.t:'',mine:1,km:km(pos.c,s.c)})).filter(s=>s.km<25).sort((a,b)=>a.km-b.km).slice(0,4);
-  nearL=[...own,...r?r.l:[]];$('sign').hidden=!nearL.length&&!r;
-  $('sign').innerHTML=nearL.map((x,i)=>{const g=x.q||`${x.n} ${x.c[0].toFixed(5)},${x.c[1].toFixed(5)}`,o=x.mine?x.o:x.o.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g,d=>DN[d]).slice(0,90);
-    return `<li${x.mine?' class="mine"':''}><details><summary><span><b>${esc(x.n)}</b><small>${esc(x.y)}</small></span><strong>${far(x.km)}</strong></summary>${o?`<p>${x.mine?'':'Listed hours: '}${esc(o)}</p>`:''}<div class="lk"><a href="https://www.google.com/maps/search/?api=1&query=${E(g)}" target="_blank" rel="noopener">${I('go')}Maps</a><a href="${x.mine?wazeL(x.q):`https://waze.com/ul?ll=${x.c}&navigate=yes`}" target="_blank" rel="noopener">${I('go')}Waze</a>${x.mine?'':`<button data-nadd="${i}">${I('plus')}Add to list</button>`}</div></details></li>`}).join('')||'<li class="none">Nothing listed within 40 km. Try Google Maps below.</li>';
+  const st=nearM==='story';$('nearS').textContent=nearMsg||(st?r?`Stories around you${r.l.length?', closest first':''}. Tap one to read it.`:'Stories from your route. Tap one to read it.':r?`${r.l.length} closest places within ${r.rad/1000} km, at ${new Date(pos.at).toLocaleTimeString('en-AU',{hour:'numeric',minute:'2-digit'})}.`:'Your phone will ask to share your location. Your exact spot stays on this phone.');
+  const own=st?STORIES.map(s=>({n:s.n,c:s.c,y:s.h,s:s.t,l:s.l,q:s.n,d:s.d,mine:1,km:pos?km(pos.c,s.c):0})).filter(s=>s.km<60).sort((a,b)=>a.km-b.km):!pos?[]:(nearM==='eat'?STOPS.filter(s=>s.k==='eat'&&!S.done[s.id]):[...STOPS.filter(s=>s.k==='see'&&!S.done[s.id]),...EVENTS.filter(e=>e.c)]).map(s=>({n:s.n,c:s.c,q:s.q,y:`Day ${s.d} on your trip`,o:s.at?s.t:'',mine:1,km:km(pos.c,s.c)})).filter(s=>s.km<25).sort((a,b)=>a.km-b.km).slice(0,4);
+  nearL=[...own,...r?r.l:[]];$('sign').hidden=!nearL.length&&!r;const open=[...document.querySelectorAll('#sign details[open]')].map(e=>e.dataset.n);
+  $('sign').innerHTML=nearL.map((x,i)=>{const g=x.q||`${x.n} ${x.c[0].toFixed(5)},${x.c[1].toFixed(5)}`,o=x.l?'':x.mine?x.o:x.o.replace(/\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b/g,d=>DN[d]).slice(0,90);
+    return `<li${x.mine?' class="mine"':''}><details data-n="${esc(x.n)}"${open.includes(x.n)?' open':''}><summary><span><b>${esc(x.n)}</b><small>${esc(x.y)}</small></span><strong>${pos?far(x.km):'Day '+x.d}</strong></summary>${x.s?`<p>${esc(x.s)}</p>`:''}${o?`<p>${x.mine?'':'Listed hours: '}${esc(o)}</p>`:''}<div class="lk">${x.l?`<a href="${x.l}" target="_blank" rel="noopener">${I('link')}Read more</a>`:''}<a href="https://www.google.com/maps/search/?api=1&query=${E(g)}" target="_blank" rel="noopener">${I('go')}Maps</a><a href="${x.mine?wazeL(x.q):`https://waze.com/ul?ll=${x.c}&navigate=yes`}" target="_blank" rel="noopener">${I('go')}Waze</a>${x.mine||x.l?'':`<button data-nadd="${i}">${I('plus')}Add to list</button>`}</div></details></li>`}).join('')||`<li class="none">${st?'No stories close by. Try again in the next town.':'Nothing listed within 40 km. Try Google Maps below.'}</li>`;
 }
 $('nearG').innerHTML=[['Food','restaurants'],['Coffee','coffee'],['Petrol','petrol station'],['Toilets','public toilets'],['Things to do','things to do']].map(([n,q])=>`<a class="btn" href="https://www.google.com/maps/search/?api=1&query=${E(q+' near me')}" target="_blank" rel="noopener">${n}</a>`).join('');
 
@@ -287,7 +295,7 @@ document.addEventListener('click',e=>{
   else if(D.add!==undefined)form(null,+D.add)
   else if(D.evadd!==undefined){const v=EVENTS[+D.evadd];if(jobs().some(x=>x.h===v.n))toast('Already on your list');else{setEdit(newId(),{g:GROUPS.length-1,h:v.n,p:`Day ${v.d}. ${v.t}. ${v.at}`});toast('Added to Our list in To do')}}
   else if(b.id==='nearB')locate();
-  else if(D.near){nearM=D.near;drawNear();if(pos&&!NR[nearM])findNear()}
+  else if(D.near){nearM=D.near;nearRun++;nearMsg='';drawNear();if(pos&&!NR[nearM])findNear()}
   else if(D.nadd!==undefined){const x=nearL[+D.nadd];if(jobs().some(j=>j.h===x.n))toast('Already on your list');else{setEdit(newId(),{g:GROUPS.length-1,h:x.n.slice(0,120),p:x.y});toast('Added to Our list in To do')}}
   else if(D.cam){cam=D.cam;drawFilm()}
   else if(D.sd){shotDay=+D.sd;const x=$('shotDays').scrollLeft;drawFilm();$('shotDays').scrollLeft=x}

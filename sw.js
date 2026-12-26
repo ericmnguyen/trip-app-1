@@ -1,5 +1,5 @@
 // Keeps the page opening without signal. build.js sets the version.
-const C='trip-1c6c5e24fa',F=['./','index.html','app.js','trip.enc','icon-192.png','icon-512.png'];
+const C='trip-e36ab0e11b',F=['./','index.html','app.js','trip.enc','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
